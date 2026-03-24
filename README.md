@@ -276,37 +276,38 @@ curl -X POST http://<IP>:32004/webhook \
 
 The agent runs through up to 19 nodes:
 
-1.  alert_intake         -- deduplication check via Redis fingerprint
-2.  context_collector    -- pulls live metrics from Prometheus, MLflow,
-                           Evidently, Airflow, and Great Expectations
-3.  memory_retriever     -- queries ChromaDB for similar past incidents
-4.  triage               -- 3-step cost cascade:
-                             Step 1: Redis cache check        ($0.00 if HIT)
-                             Step 2: ChromaDB similarity      ($0.00 if > 0.92)
-                             Step 3: Phi3/Ollama local LLM    ($0.00 always)
-5.  fast_resolver        -- replays cached resolution (if triage fast-paths)
-   -- OR --
-6.  investigator_initial -- Claude forms initial hypothesis
-7.  researcher           -- Perplexity runs web-grounded external research
-    data_scientist       -- Gemini performs statistical drift analysis
-                           (nodes 7 and 8 run in PARALLEL via LangGraph Send API)
-8.  parallel_join        -- waits for both researcher + data_scientist
-9.  investigator_synthesis -- Claude synthesizes root cause
-                              (conflict detection if agents disagreed)
-10. operator             -- GPT-5.4-mini generates remediation plan
-                           with exact kubectl/python commands
-11. guardian             -- Claude safety gate: APPROVE or BLOCK
-                           (blocks if confidence < 0.70 or action irreversible)
-12. executor             -- runs approved actions autonomously (dry-run safe)
-    human_escalation     -- packages full runbook for human if guardian blocks
-13. verify               -- re-queries Prometheus to confirm fix worked
-14. post_fix_monitor     -- watches metrics for 5 min after fix
-15. triage_retrospective -- checks if Phi3 classification was correct
-                           (self-improving loop)
-16. memory_writer        -- stores incident + resolution in ChromaDB
-                           + writes fingerprint to Redis (24hr cache)
-17. incident_closer      -- emits structured JSON ticket
-                           (JIRA/PagerDuty compatible format)
+1.  alert_intake            -- deduplication check via Redis fingerprint
+2.  context_collector       -- pulls live metrics from Prometheus, MLflow,
+                               Evidently, Airflow, and Great Expectations
+3.  memory_retriever        -- queries ChromaDB for similar past incidents
+4.  triage                  -- 3-step cost cascade:
+                               Step 1: Redis cache check     ($0.00 if HIT)
+                               Step 2: ChromaDB similarity   ($0.00 if > 0.92)
+                               Step 3: Phi3/Ollama local LLM ($0.00 always)
+5.  fast_resolver           -- replays cached resolution (if triage fast-paths)
+    -- OR (if COMPLEX alert, full pipeline runs) --
+6.  investigator_initial    -- Claude forms initial hypothesis
+7.  researcher              -- Perplexity runs web-grounded external research
+8.  data_scientist          -- Gemini performs statistical drift analysis
+                               (nodes 7 and 8 run in PARALLEL via LangGraph Send API)
+9.  parallel_join           -- waits for both researcher + data_scientist
+10. investigator_synthesis  -- Claude synthesizes root cause
+                               (conflict detection if agents disagreed)
+11. operator                -- GPT-5.4-mini generates remediation plan
+                               with exact kubectl/python commands
+12. guardian                -- Claude safety gate: APPROVE or BLOCK
+                               (blocks if confidence < 0.70 or action irreversible)
+13. executor                -- runs approved actions autonomously (dry-run safe)
+    -- OR (if guardian blocks) --
+14. human_escalation        -- packages full runbook for human intervention
+15. verify                  -- re-queries Prometheus to confirm fix worked
+16. post_fix_monitor        -- watches metrics for 5 min after fix
+17. memory_writer           -- stores incident + resolution in ChromaDB
+                               + writes fingerprint to Redis (24hr cache)
+18. triage_retrospective    -- checks if Phi3 classification was correct
+                               (self-improving loop)
+19. incident_closer         -- emits structured JSON ticket
+                               (JIRA/PagerDuty compatible format)
 
 ### Scenario 4 -- Redis Fast-Path Demo
 ```bash
