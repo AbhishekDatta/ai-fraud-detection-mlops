@@ -152,7 +152,7 @@ and trained models.
 ```
 fraud-detection-mlops/
 ├── agents/
-│   ├── mlops_agent.py         # 1822-line LangGraph agent (13 nodes)
+│   ├── mlops_agent.py         # 1822-line LangGraph agent (19 nodes)
 │   └── webhook.py             # Flask webhook -- Prometheus to agent bridge
 ├── bootstrap/
 │   └── bootstrap.sh           # Instance setup (K3s, Helm, Python, tools)
